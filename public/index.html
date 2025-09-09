@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clash of Clans Player Stats</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            min-height: 100vh;
+            color: white;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #f0c040;
+        }
+        
+        .input-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+        }
+        
+        button {
+            background: linear-gradient(45deg, #f0c040, #d4a324);
+            color: #333;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .player-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            display: none;
+        }
+        
+        .player-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .player-name {
+            font-size: 2rem;
+            margin-right: 15px;
+            color: #f0c040;
+        }
+        
+        .player-tag {
+            background: rgba(240, 192, 64, 0.2);
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #f0c040;
+            display: block;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #ccc;
+            margin-top: 5px;
+        }
+        
+        .section {
+            margin-bottom: 25px;
+        }
+        
+        .section h3 {
+            color: #f0c040;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+        
+        .troops-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+        }
+        
+        .troop-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+        
+        .error-message {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid #ff4444;
+            color: #ffaaaa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            font-size: 1.1rem;
+        }
+        
+        .info-note {
+            background: rgba(240, 192, 64, 0.1);
+            border: 1px solid #f0c040;
+            color: #f0c040;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 3px solid #f0c040;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚔️ Clash of Clans Player Stats</h1>
+            <p>Enter your player tag to view detailed stats</p>
+        </div>
+        
+        <div class="input-section">
+            <div class="info-note">
+                ℹ️ <strong>Secure Setup:</strong> API token is configured on the server side for security. Just enter your player tag below!
+            </div>
+            
+            <div class="input-group">
+                <label for="playerTag">Player Tag (with #):</label>
+                <input type="text" id="playerTag" placeholder="#YourPlayerTag" value="">
+            </div>
+            <button onclick="fetchPlayerStats()" id="fetchBtn">🔍 Get Player Stats</button>
+            <div id="errorMessage"></div>
+        </div>
+        
+        <div id="playerCard" class="player-card">
+            <div class="player-header">
+                <span id="playerName" class="player-name"></span>
+                <span id="playerTagDisplay" class="player-tag"></span>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span id="expLevel" class="stat-value">-</span>
+                    <div class="stat-label">Experience Level</div>
+                </div>
+                <div class="stat-card">
+                    <span id="trophies" class="stat-value">-</span>
+                    <div class="stat-label">Current Trophies</div>
+                </div>
+                <div class="stat-card">
+                    <span id="bestTrophies" class="stat-value">-</span>
+                    <div class="stat-label">Best Trophies</div>
+                </div>
+                <div class="stat-card">
+                    <span id="townHallLevel" class="stat-value">-</span>
+                    <div class="stat-label">Town Hall Level</div>
+                </div>
+                <div class="stat-card">
+                    <span id="attackWins" class="stat-value">-</span>
+                    <div class="stat-label">Attack Wins</div>
+                </div>
+                <div class="stat-card">
+                    <span id="defenseWins" class="stat-value">-</span>
+                    <div class="stat-label">Defense Wins</div>
+                </div>
+                <div class="stat-card">
+                    <span id="donations" class="stat-value">-</span>
+                    <div class="stat-label">Donations</div>
+                </div>
+                <div class="stat-card">
+                    <span id="donationsReceived" class="stat-value">-</span>
+                    <div class="stat-label">Donations Received</div>
+                </div>
+            </div>
+            
+            <div id="clanInfo" class="section" style="display: none;">
+                <h3>🏰 Clan Information</h3>
+                <div style="background: rgba(255, 255, 255, 0.05); border-radius: 10px; padding: 15px;">
+                    <div><strong>Clan:</strong> <span id="clanName"></span></div>
+                    <div><strong>Tag:</strong> <span id="clanTag"></span></div>
+                    <div><strong>Role:</strong> <span id="clanRole"></span></div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h3>🏆 League Information</h3>
+                <div style="background: rgba(255, 255, 255, 0.05); border-radius: 10px; padding: 15px;">
+                    <div><strong>League:</strong> <span id="leagueName">-</span></div>
+                </div>
+            </div>
+            
+            <div id="troopsSection" class="section">
+                <h3>⚔️ Troops</h3>
+                <div id="troopsGrid" class="troops-grid"></div>
+            </div>
+            
+            <div id="heroesSection" class="section">
+                <h3>🦸 Heroes</h3>
+                <div id="heroesGrid" class="troops-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchPlayerStats() {
+            const playerTag = document.getElementById('playerTag').value.trim();
+            const errorDiv = document.getElementById('errorMessage');
+            const fetchBtn = document.getElementById('fetchBtn');
+            const playerCard = document.getElementById('playerCard');
+            
+            // Clear previous errors
+            errorDiv.innerHTML = '';
+            playerCard.style.display = 'none';
+            
+            // Validate inputs
+            if (!playerTag) {
+                showError('Please enter a player tag');
+                return;
+            }
+            
+            if (!playerTag.startsWith('#')) {
+                showError('Player tag must start with #');
+                return;
+            }
+            
+            // Show loading state
+            fetchBtn.innerHTML = '<span class="spinner"></span>Loading...';
+            fetchBtn.disabled = true;
+            
+            try {
+                // URL encode the player tag
+                const encodedTag = encodeURIComponent(playerTag);
+                const apiUrl = `http://localhost:3001/api/player/${encodedTag}`;
+                
+                // No need to send Authorization header - server handles the API token
+                const response = await fetch(apiUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    let errorMessage = 'An error occurred';
+                    
+                    try {
+                        const errorData = await response.json();
+                        errorMessage = errorData.error || errorMessage;
+                    } catch (e) {
+                        // If JSON parsing fails, use generic message based on status
+                        if (response.status === 403) {
+                            errorMessage = 'Server API token issue - please check server configuration';
+                        } else if (response.status === 404) {
+                            errorMessage = 'Player not found. Check the player tag.';
+                        } else if (response.status === 429) {
+                            errorMessage = 'Rate limit exceeded. Please wait and try again.';
+                        } else {
+                            errorMessage = `Server Error: ${response.status}`;
+                        }
+                    }
+                    
+                    throw new Error(errorMessage);
+                }
+                
+                const playerData = await response.json();
+                displayPlayerStats(playerData);
+                
+            } catch (error) {
+                console.error('Error fetching player stats:', error);
+                showError(error.message);
+            } finally {
+                // Reset button state
+                fetchBtn.innerHTML = '🔍 Get Player Stats';
+                fetchBtn.disabled = false;
+            }
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.innerHTML = `<div class="error-message">❌ ${message}</div>`;
+        }
+        
+        function displayPlayerStats(data) {
+            // Basic player info
+            document.getElementById('playerName').textContent = data.name;
+            document.getElementById('playerTagDisplay').textContent = data.tag;
+            document.getElementById('expLevel').textContent = data.expLevel;
+            document.getElementById('trophies').textContent = data.trophies.toLocaleString();
+            document.getElementById('bestTrophies').textContent = data.bestTrophies.toLocaleString();
+            document.getElementById('townHallLevel').textContent = data.townHallLevel;
+            document.getElementById('attackWins').textContent = data.attackWins.toLocaleString();
+            document.getElementById('defenseWins').textContent = data.defenseWins.toLocaleString();
+            document.getElementById('donations').textContent = data.donations.toLocaleString();
+            document.getElementById('donationsReceived').textContent = data.donationsReceived.toLocaleString();
+            
+            // Clan information
+            if (data.clan) {
+                document.getElementById('clanName').textContent = data.clan.name;
+                document.getElementById('clanTag').textContent = data.clan.tag;
+                document.getElementById('clanRole').textContent = data.role || 'Member';
+                document.getElementById('clanInfo').style.display = 'block';
+            } else {
+                document.getElementById('clanInfo').style.display = 'none';
+            }
+            
+            // League information
+            if (data.league) {
+                document.getElementById('leagueName').textContent = data.league.name;
+            }
+            
+            // Troops
+            if (data.troops && data.troops.length > 0) {
+                const troopsGrid = document.getElementById('troopsGrid');
+                troopsGrid.innerHTML = '';
+                data.troops.forEach(troop => {
+                    const troopDiv = document.createElement('div');
+                    troopDiv.className = 'troop-item';
+                    troopDiv.innerHTML = `
+                        <div style="font-weight: bold;">${troop.name}</div>
+                        <div style="color: #f0c040;">Level ${troop.level}</div>
+                    `;
+                    troopsGrid.appendChild(troopDiv);
+                });
+            }
+            
+            // Heroes
+            if (data.heroes && data.heroes.length > 0) {
+                const heroesGrid = document.getElementById('heroesGrid');
+                heroesGrid.innerHTML = '';
+                data.heroes.forEach(hero => {
+                    const heroDiv = document.createElement('div');
+                    heroDiv.className = 'troop-item';
+                    heroDiv.innerHTML = `
+                        <div style="font-weight: bold;">${hero.name}</div>
+                        <div style="color: #f0c040;">Level ${hero.level}</div>
+                    `;
+                    heroesGrid.appendChild(heroDiv);
+                });
+            }
+            
+            // Show the player card
+            document.getElementById('playerCard').style.display = 'block';
+        }
+        
+        // Allow Enter key to trigger search
+        document.getElementById('playerTag').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                fetchPlayerStats();
+            }
+        });
+        
+        // Optional: Check server health on page load
+        async function checkServerHealth() {
+            try {
+                const response = await fetch('http://localhost:3001/api/health');
+                if (!response.ok) {
+                    console.warn('Server health check failed');
+                }
+            } catch (error) {
+                console.warn('Could not reach server:', error.message);
+            }
+        }
+        
+        // Check server health when page loads
+        window.addEventListener('load', checkServerHealth);
+    </script>
+</body>
+</html>
